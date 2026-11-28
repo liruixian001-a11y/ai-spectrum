@@ -44,7 +44,7 @@
     container.innerHTML = "";
     container.style.position = "relative";
     const canvas = document.createElement("canvas");
-    canvas.style.cssText = "width:100%;display:block;touch-action:none;cursor:grab;border-radius:12px";
+    canvas.style.cssText = "width:100%;max-width:100%;display:block;touch-action:none;cursor:grab;border-radius:12px";
     container.appendChild(canvas);
     const ctx = canvas.getContext("2d");
 

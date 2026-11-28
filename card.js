@@ -67,20 +67,20 @@
 
     // 英雄区 (签名色面板; 有 badge 时加高避免与派别名重叠)
     const badge = result.isSSR ? "SSR · 超出三维边界" : (result.flavor || null);
-    const hy = 132, hh = badge ? 448 : 400;
+    const hy = 124, hh = badge ? 424 : 376;
     g.fillStyle = color; roundRect(g, M, hy, W - 2 * M, hh, 36); g.fill();
     g.textAlign = "center";
     // emoji
-    g.font = "92px " + FONT; g.fillStyle = ink;
-    g.fillText(meta.emoji, W / 2, hy + 118);
+    g.font = "88px " + FONT; g.fillStyle = ink;
+    g.fillText(meta.emoji, W / 2, hy + 110);
     // 类型码 (字母间距)
     const letters = code.split("");
-    g.font = "bold 128px " + FONT; g.fillStyle = ink;
+    g.font = "bold 122px " + FONT; g.fillStyle = ink;
     const spacing = 150, totalW = (letters.length - 1) * spacing;
-    letters.forEach((ch, i) => g.fillText(ch, W / 2 - totalW / 2 + i * spacing, hy + 268));
+    letters.forEach((ch, i) => g.fillText(ch, W / 2 - totalW / 2 + i * spacing, hy + 254));
     // 派别名
-    g.font = "bold 56px " + FONT; g.fillStyle = ink;
-    g.fillText(name, W / 2, hy + 348);
+    g.font = "bold 54px " + FONT; g.fillStyle = ink;
+    g.fillText(name, W / 2, hy + 330);
     // 亚种 / SSR badge
     if (badge) {
       g.font = "bold 28px " + FONT;
@@ -91,19 +91,25 @@
     }
     g.textAlign = "left";
 
+    // 一句话说明 (让转发出去的人也看懂这派是啥)
+    let y = hy + hh + 36;
+    g.fillStyle = SUB; g.font = "25px " + FONT; g.textAlign = "left";
+    const tagLines = wrap(g, meta.tagline || "", W - 2 * M);
+    tagLines.forEach((ln, i) => g.fillText(ln, M, y + i * 36));
+    y += tagLines.length * 36 + 24;
+
     // 爆点金句
-    let y = hy + hh + 78;
-    g.fillStyle = color; g.font = "bold 96px " + FONT;
+    g.fillStyle = color; g.font = "bold 92px " + FONT;
     g.fillText("“", M - 6, y + 18);
     g.fillStyle = INK; g.font = "bold 46px " + FONT;
     const lines = wrap(g, meta.judge, W - 2 * M - 40);
-    lines.forEach((ln, i) => g.fillText(ln, M + 56, y + i * 64));
-    y += lines.length * 64 + 26;
+    lines.forEach((ln, i) => g.fillText(ln, M + 56, y + i * 62));
+    y += lines.length * 62 + 22;
 
     // 迷你三轴
     const axX0 = M + 132, axX1 = W - M - 132;
     POLES.forEach((ax, i) => {
-      const ry = y + i * 62;
+      const ry = y + i * 58;
       g.fillStyle = SUB; g.font = "bold 28px " + FONT; g.textAlign = "left";
       g.fillText(ax.name, M, ry + 8);
       // 轨道
@@ -121,7 +127,7 @@
       g.lineWidth = 3; g.strokeStyle = BG; g.stroke();
       g.textAlign = "left";
     });
-    y += 3 * 62 + 30;
+    y += 3 * 58 + 26;
 
     // 混合比 + 关系
     const mix = result.isSSR && result.residual ? result.residual
@@ -131,11 +137,11 @@
     g.font = "26px " + FONT; g.fillStyle = MUTED; g.textAlign = "right";
     g.fillText(result.relation || "", W - M, y);
     g.textAlign = "left";
-    y += 48;
+    y += 44;
     // 祖师爷
     g.font = "28px " + FONT; g.fillStyle = SUB;
     g.fillText("祖师爷 · " + meta.masterShort, M, y);
-    y += 40;
+    y += 38;
 
     // 坐标读数 (理论骨, 填充中段留白)
     const fmt = v => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(2);
