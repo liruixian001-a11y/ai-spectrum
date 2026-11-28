@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 意识形态光谱 · Demo</title>
+<style>
+  :root{
+    --bg:#0f1410; --card:#1a231b; --card2:#212d23; --ink:#e8f0e6;
+    --sub:#9db39a; --frog:#8bc34a; --frog2:#aed581; --line:#2e3d30;
+    --gold:#ffd54f; --red:#ef9a9a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    line-height:1.6;min-height:100vh;display:flex;justify-content:center;padding:24px 16px}
+  .wrap{width:100%;max-width:640px}
+  .screen{display:none;animation:fade .35s ease}
+  .screen.on{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .frog{font-size:56px;line-height:1}
+  h1{font-size:26px;margin:12px 0 6px;letter-spacing:1px}
+  .tag{color:var(--frog2);font-size:15px;margin-bottom:18px}
+  .lead{color:var(--sub);font-size:14px;margin-bottom:24px}
+  .btn{background:var(--frog);color:#14200f;border:none;border-radius:12px;
+    padding:14px 22px;font-size:16px;font-weight:700;cursor:pointer;width:100%;
+    transition:transform .1s,filter .15s}
+  .btn:hover{filter:brightness(1.08)} .btn:active{transform:scale(.98)}
+  .btn.ghost{background:transparent;color:var(--sub);border:1px solid var(--line);font-weight:400;font-size:14px;padding:10px}
+  .meta{color:var(--sub);font-size:13px;text-align:center;margin-top:14px}
+  /* quiz */
+  .bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:18px}
+  .bar>i{display:block;height:100%;background:var(--frog);width:0;transition:width .3s}
+  .qno{color:var(--frog2);font-size:13px;margin-bottom:8px}
+  .qtext{font-size:18px;font-weight:600;margin-bottom:20px}
+  .opt{display:block;width:100%;text-align:left;background:var(--card);color:var(--ink);
+    border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px;
+    font-size:15px;cursor:pointer;transition:border-color .15s,background .15s,transform .1s}
+  .opt:hover{border-color:var(--frog);background:var(--card2)}
+  .opt:active{transform:scale(.99)}
+  .opt .k{display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;
+    background:var(--line);color:var(--frog2);border-radius:6px;font-size:13px;margin-right:10px;font-weight:700}
+  .nav{display:flex;gap:10px;margin-top:6px}
+  /* result */
+  .rcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;margin-bottom:16px}
+  .badge{display:inline-block;font-size:12px;padding:3px 10px;border-radius:20px;
+    background:var(--card2);color:var(--frog2);border:1px solid var(--line);margin-bottom:12px}
+  .badge.ssr{background:#3a2f10;color:var(--gold);border-color:#5c4a1a}
+  .fname{font-size:24px;font-weight:800;color:var(--frog2);margin-bottom:10px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .tcode{font-family:monospace;font-size:20px;font-weight:800;letter-spacing:4px;color:#14200f;
+    background:var(--frog);border-radius:8px;padding:3px 10px 3px 14px}
+  .tcode.ssr{background:var(--gold);color:#3a2f10}
+  .judge{font-size:17px;font-style:italic;color:var(--ink);border-left:3px solid var(--frog);
+    padding-left:14px;margin:14px 0}
+  .sec{margin-top:18px}
+  .sec h3{font-size:13px;color:var(--sub);letter-spacing:1px;margin-bottom:6px;font-weight:600}
+  .sec p{font-size:14px;color:var(--ink)}
+  .weak p{color:var(--red)}
+  .flavor{margin-top:12px;font-size:13px;color:var(--gold);background:#2a2410;
+    border:1px solid #4a3d18;border-radius:10px;padding:10px 12px}
+  .residual{margin-top:12px;font-size:13px;color:var(--sub)}
+  /* axis bars */
+  .axis{margin:12px 0}
+  .axis .lab{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);margin-bottom:4px}
+  .track{position:relative;height:8px;background:var(--line);border-radius:4px}
+  .track .mid{position:absolute;left:50%;top:-3px;width:1px;height:14px;background:#4a5d4c}
+  .track .dot{position:absolute;top:50%;width:16px;height:16px;border-radius:50%;
+    background:var(--frog);border:2px solid #14200f;transform:translate(-50%,-50%);transition:left .5s}
+  .mixline{font-size:15px;color:var(--ink);margin-top:6px}
+  .mixline b{color:var(--frog2)}
+  .coord{font-size:12px;color:var(--sub);margin-top:8px;font-family:monospace}
+  /* 3D chart */
+  #chart3d{margin:8px 0 4px}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;margin:10px 0;font-size:12px;color:var(--sub)}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend i{width:11px;height:11px;border-radius:50%;display:inline-block}
+  .legend i.ring{background:transparent;border:2px solid #d95926;width:9px;height:9px}
+  .chart-actions{display:flex;gap:10px;margin-top:10px}
+  .chart-actions .btn{flex:1}
+  .tbl{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}
+  .tbl th,.tbl td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line)}
+  .tbl th{color:var(--sub);font-weight:600}
+  .tbl td{color:var(--ink);font-family:monospace}
+  .tbl td.n{font-family:inherit}
+  .tbl .sw{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+  /* share overlay */
+  #share{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;z-index:50;
+    flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:14px}
+  #share.on{display:flex}
+  #share img{max-width:100%;max-height:78vh;border-radius:12px;box-shadow:0 8px 40px rgba(0,0,0,.6)}
+  #share .hint{color:var(--frog2);font-size:14px}
+  #share .btn{max-width:280px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 开始 -->
+  <section id="start" class="screen on">
+    <div class="frog">🐸</div>
+    <h1>AI 意识形态光谱</h1>
+    <div class="tag">你以为你在玩梗，其实你早就站队了——而且站的是一百年前的队。</div>
+    <p class="lead">14 道场景题，没有对错。答完你会拿到一个派别、一句判词、一位祖师爷，
+    以及你自己的三维坐标。笑着答完，可能会在某一题愣一下——那一下就对了。</p>
+    <button class="btn" onclick="startQuiz()">开始选 →</button>
+    <div class="meta">约 3 分钟 · 梗皮理论骨 · 结果可混合</div>
+  </section>
+
+  <!-- 答题 -->
+  <section id="quiz" class="screen">
+    <div class="bar"><i id="prog"></i></div>
+    <div class="qno" id="qno"></div>
+    <div class="qtext" id="qtext"></div>
+    <div id="opts"></div>
+    <div class="nav">
+      <button class="btn ghost" id="back" onclick="goBack()">← 上一题</button>
+    </div>
+  </section>
+
+  <!-- 结果 -->
+  <section id="result" class="screen">
+    <div class="rcard">
+      <span class="badge" id="rbadge"></span>
+      <div class="fname"><span class="tcode" id="tcode"></span><span id="fname"></span></div>
+      <div class="judge" id="judge"></div>
+      <div class="flavor" id="flavor" style="display:none"></div>
+      <div class="residual" id="residual" style="display:none"></div>
+
+      <div class="sec">
+        <h3>你的三维坐标</h3>
+        <div class="axis">
+          <div class="lab"><span>分布自主</span><span>权威 X</span><span>集中托管</span></div>
+          <div class="track"><i class="mid"></i><i class="dot" id="dotX"></i></div>
+        </div>
+        <div class="axis">
+          <div class="lab"><span>当下自足</span><span>时间 Y</span><span>押注未来</span></div>
+          <div class="track"><i class="mid"></i><i class="dot" id="dotY"></i></div>
+        </div>
+        <div class="axis">
+          <div class="lab"><span>人类中心</span><span>主体 Z</span><span>道德圈扩展</span></div>
+          <div class="track"><i class="mid"></i><i class="dot" id="dotZ"></i></div>
+        </div>
+        <div class="mixline" id="mixline"></div>
+        <div class="coord" id="coord"></div>
+      </div>
+
+      <div class="sec"><h3>你的祖师爷</h3><p id="master"></p></div>
+      <div class="sec weak"><h3>你的软肋</h3><p id="weak"></p></div>
+    </div>
+
+    <div class="rcard">
+      <div class="sec" style="margin-top:0">
+        <h3>三维光谱 · 你在哪</h3>
+        <div id="chart3d"></div>
+        <div class="legend">
+          <span><i style="background:#3987e5"></i>主义坐标</span>
+          <span><i class="ring"></i>名人 · 主观示意</span>
+          <span><i style="background:#199e70"></i>🐸 你</span>
+        </div>
+        <div class="chart-actions">
+          <button class="btn" onclick="saveShare()">保存分享图 📤</button>
+          <button class="btn ghost" onclick="save3D()">存3D坐标图</button>
+          <button class="btn ghost" onclick="toggleTable()">表格视图</button>
+        </div>
+        <div id="tableView" style="display:none"></div>
+        <div class="meta" style="text-align:left;margin-top:10px">名人位置为主观诠释示意，主义坐标为理论先验，均非测量值。</div>
+      </div>
+    </div>
+
+    <button class="btn" onclick="restart()">再选一次 ↺</button>
+    <div class="meta">Demo · 30 题库随机抽 14 · 选项已居中消除漂移</div>
+  </section>
+
+  <!-- 分享浮层 (朋友圈长按保存) -->
+  <div id="share">
+    <img id="shareImg" alt="分享图">
+    <div class="hint">长按图片保存 / 转发到朋友圈</div>
+    <button class="btn ghost" onclick="closeShare()">关闭</button>
+  </div>
+
+</div>
+
+<script src="scoring.js"></script>
+<script src="factions.js"></script>
+<script src="qrcode.js"></script>
+<script src="card.js"></script>
+<script src="spectrum3d.js"></script>
+<script>
+// 分享二维码目标地址: 部署后自动指向当前页面网址 (无需手改);
+// 本地 file:// 打开时用占位地址 (本地二维码无落地意义)。
+const SHARE_URL = location.protocol === "file:"
+  ? "https://example.com/ai-spectrum"
+  : location.origin + location.pathname;
+// 派别文案单一来源 (与分享卡共用 factions.js)
+const CARDS = Factions.FACTIONS;
+const FLAVOR = {
+  "电子放生":"亚种 · 电子放生协会：你们放生矿泉水，我放生 10^52 个未来。",
+  "电子木鱼":"亚种 · 电子木鱼派：功德 +1，焦虑 -1。",
+  "做题家":"亚种 · 做题家主义：上岸之后还有下一岸，岸岸相连，无有穷尽。",
+};
+
+let answers = [], idx = 0, qIdx = [], chart = null, lastResult = null;
+const $ = id => document.getElementById(id);
+function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on")); $(id).classList.add("on"); window.scrollTo(0,0); }
+
+function startQuiz(){ qIdx = Spectrum.pick14(); answers=[]; idx=0; show("quiz"); renderQ(); }
+function renderQ(){
+  const q = Spectrum.QUESTIONS[qIdx[idx]];
+  $("prog").style.width = (idx/14*100)+"%";
+  $("qno").textContent = `第 ${idx+1} / 14 题`;
+  $("qtext").textContent = q.q;
+  $("back").style.visibility = idx===0 ? "hidden":"visible";
+  const box = $("opts"); box.innerHTML="";
+  q.o.forEach((o,i)=>{
+    const b=document.createElement("button");
+    b.className="opt";
+    b.innerHTML=`<span class="k">${"ABCD"[i]}</span>${o.t}`;
+    b.onclick=()=>pick(i);
+    box.appendChild(b);
+  });
+}
+function pick(i){
+  answers[idx]=i;
+  if(idx<13){ idx++; renderQ(); }
+  else finish();
+}
+function goBack(){ if(idx>0){ idx--; renderQ(); } }
+
+function finish(){
+  const r = Spectrum.score(qIdx, answers);
+  lastResult = r;
+  const card = CARDS[r.base] || CARDS[r.main];
+  $("rbadge").textContent = r.isSSR ? "SSR · 超出三维边界" : r.relation;
+  $("rbadge").className = "badge" + (r.isSSR?" ssr":"");
+  $("fname").textContent = r.final;
+  const tc=$("tcode");
+  tc.textContent = r.isSSR ? "SSR" : Factions.codeOf(r.coord);
+  tc.className = "tcode" + (r.isSSR?" ssr":"");
+  tc.style.background = card.color; tc.style.color = card.ink;
+  $("judge").textContent = "「"+card.judge+"」";
+  $("master").textContent = card.master;
+  $("weak").textContent = card.weak;
+
+  const fl=$("flavor");
+  if(r.flavor){ fl.style.display="block"; fl.textContent=FLAVOR[r.flavor]; }
+  else fl.style.display="none";
+  const rs=$("residual");
+  if(r.isSSR){ rs.style.display="block"; rs.textContent="你的人类坐标残留："+r.residual; }
+  else rs.style.display="none";
+
+  ["X","Y","Z"].forEach((ax,i)=>{
+    $("dot"+ax).style.left = ((r.coord[i]+1)/2*100)+"%";
+  });
+  $("mixline").innerHTML = `最近两派：<b>${r.main} ${r.pctMain}%</b> / ${r.sub} ${r.pctSub}%`;
+  $("coord").textContent = `坐标 (X,Y,Z) = (${r.coord.map(x=>x.toFixed(2)).join(", ")}) · 宫格 ${r.octant}`;
+
+  // 3D 光谱
+  if(chart){ chart.destroy(); chart=null; }
+  const ideologies = Object.entries(Spectrum.CENTROIDS).map(([name,coord])=>({name,coord}));
+  chart = Spectrum3D.render($("chart3d"), { ideologies, user: r.coord });
+  buildTable(r);
+  $("tableView").style.display="none";
+  show("result");
+}
+
+function buildTable(r){
+  const rows = [];
+  const fmt = c => c.map(x=>(x>=0?"+":"")+x.toFixed(2)).join(", ");
+  rows.push(`<tr><td class="n"><span class="sw" style="background:#199e70"></span>🐸 你</td><td>${fmt(r.coord)}</td><td class="n">${r.main}</td></tr>`);
+  Object.entries(Spectrum.CENTROIDS).forEach(([name,c])=>{
+    rows.push(`<tr><td class="n"><span class="sw" style="background:#3987e5"></span>${name}</td><td>${fmt(c)}</td><td class="n">主义</td></tr>`);
+  });
+  Spectrum3D.PEOPLE.forEach(p=>{
+    rows.push(`<tr><td class="n"><span class="sw" style="background:transparent;border:2px solid #d95926"></span>${p.name}</td><td>${fmt(p.coord)}</td><td class="n">${p.note}</td></tr>`);
+  });
+  $("tableView").innerHTML = `<table class="tbl"><thead><tr><th>点</th><th>(X,Y,Z)</th><th>备注</th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
+}
+function toggleTable(){
+  const t=$("tableView");
+  t.style.display = t.style.display==="none" ? "block":"none";
+}
+function saveShare(){
+  if(!lastResult) return;
+  $("shareImg").src = ShareCard.render(lastResult, { url: SHARE_URL });
+  $("share").classList.add("on");
+}
+function save3D(){
+  if(!chart||!lastResult) return;
+  const r=lastResult;
+  const sub=`(${r.coord.map(x=>x.toFixed(2)).join(", ")}) · ${r.octant}`;
+  $("shareImg").src = chart.exportPNG(r.final, sub);
+  $("share").classList.add("on");
+}
+function closeShare(){ $("share").classList.remove("on"); }
+function restart(){ if(chart){chart.destroy();chart=null;} show("start"); }
+</script>
+</body>
+</html>
