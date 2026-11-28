@@ -19,6 +19,7 @@
     const people = opts.people || [];
     const user = opts.user || null;
     const onSelect = opts.onSelect || function () {};
+    const onSelectPerson = opts.onSelectPerson || function () {};
     const K = Object.assign({}, CHROME, opts.chrome || {});
 
     container.innerHTML = "";
@@ -36,7 +37,7 @@
 
     let W = 0, H = 0, dpr = 1, cx = 0, cy = 0, halfW = 0, halfH = 0;
     let PL = 64, PR = 64, PT = 48, PB = 48;
-    let showPeople = false, hovered = null, dots = [], userDot = null, destroyed = false;
+    let showPeople = false, hovered = null, dots = [], pDots = [], userDot = null, destroyed = false;
 
     function resize() {
       const w = container.clientWidth || 320;
@@ -88,6 +89,39 @@
       userDot = user ? { sx: sx(user[0]), sy: sy(user[1]), z: user[2] } : null;
       // 与"你"几乎重合的派别点不再单独画 (青蛙已代表它, 画廊有📍你在这)
       if (userDot) dots.forEach(p => { p.hidden = Math.hypot(p.sx - userDot.sx, p.sy - userDot.sy) < 26; });
+      pDots = people.map(p => Object.assign({}, p, { sx: sx(p.coord[0]), sy: sy(p.coord[1]), tx: sx(p.coord[0]), ty: sy(p.coord[1]) }));
+      // 帽子避让: 彼此 + 派别点/你 都当障碍 (名字才读得清); 位移大了画引线回真实坐标
+      const prx = 36, pry = 30;
+      const obstacles = dots.filter(d => !d.hidden).map(d => ({ sx: d.sx, sy: d.sy }));
+      if (userDot) obstacles.push({ sx: userDot.sx, sy: userDot.sy });
+      for (let it = 0; it < 40; it++) {
+        let moved = false;
+        for (let i = 0; i < pDots.length; i++) for (let j = i + 1; j < pDots.length; j++) {
+          const a = pDots[i], b = pDots[j];
+          let dx = (b.sx - a.sx) / prx, dy = (b.sy - a.sy) / pry, d = Math.hypot(dx, dy);
+          if (d < 1) {
+            if (d < 0.01) { dx = 1; dy = 0; d = 1; }
+            const push = (1 - d) / 2, ux = dx / d, uy = dy / d;
+            a.sx -= ux * push * prx; a.sy -= uy * push * pry;
+            b.sx += ux * push * prx; b.sy += uy * push * pry; moved = true;
+          }
+        }
+        pDots.forEach(p => {
+          obstacles.forEach(o => {
+            let dx = (p.sx - o.sx) / 30, dy = (p.sy - o.sy) / 32, d = Math.hypot(dx, dy);
+            if (d < 1) {
+              if (d < 0.01) { dx = 0; dy = -1; d = 1; }
+              const push = (1 - d), ux = dx / d, uy = dy / d;
+              p.sx += ux * push * 30; p.sy += uy * push * 32; moved = true;
+            }
+          });
+        });
+        if (!moved) break;
+      }
+      pDots.forEach(p => {
+        p.sx = Math.max(PL + 14, Math.min(W - PR - 14, p.sx));
+        p.sy = Math.max(PT + 14, Math.min(H - PB - 14, p.sy));
+      });
     }
 
     function draw() {
@@ -118,14 +152,21 @@
       ctx.fillText("时间 Y ↑", cx, PT - 13);
       ctx.fillText("权威 X →", cx, H - PB + 13);
 
-      // 名人 (开关, 默认关): 小橙环 + 名
+      // 名人 (开关, 默认关): 一顶可点的帽子 (帽型=阵营) + 小名
       if (showPeople) {
-        ctx.font = "9px " + FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        people.forEach(p => {
-          const px = sx(p.coord[0]), py = sy(p.coord[1]);
-          ctx.beginPath(); ctx.arc(px, py, 4, 0, 7);
-          ctx.lineWidth = 1.5; ctx.strokeStyle = K.person; ctx.stroke();
-          ctx.fillStyle = K.muted; ctx.fillText(p.name, px, py - 9);
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        pDots.forEach(p => {
+          if (Math.hypot(p.sx - p.tx, p.sy - p.ty) > 8) {
+            ctx.beginPath(); ctx.moveTo(p.tx, p.ty); ctx.lineTo(p.sx, p.sy);
+            ctx.lineWidth = 1; ctx.strokeStyle = "rgba(217,89,38,0.35)"; ctx.stroke();
+            ctx.beginPath(); ctx.arc(p.tx, p.ty, 2, 0, 7); ctx.fillStyle = "rgba(217,89,38,0.5)"; ctx.fill();
+          }
+          ctx.beginPath(); ctx.arc(p.sx, p.sy, 12, 0, 7);
+          ctx.fillStyle = "rgba(217,89,38,0.14)"; ctx.fill();
+          ctx.font = "14px " + FONT;
+          ctx.fillText(p.hat || "🎩", p.sx, p.sy - 1);
+          ctx.font = "9px " + FONT; ctx.fillStyle = K.muted;
+          ctx.fillText(p.name, p.sx, p.sy + 15);
         });
       }
 
@@ -170,12 +211,31 @@
       });
       return best;
     }
+    function hitPerson(mx, my) {
+      if (!showPeople) return null;
+      let best = null, bd = 1e9;
+      pDots.forEach(p => {
+        const d = Math.hypot(mx - p.sx, my - p.sy);
+        if (d < 16 && d < bd) { bd = d; best = p; }
+      });
+      return best;
+    }
     function showTip(p, mx, my) {
       if (!p) { tip.style.display = "none"; return; }
       const meta = F.FACTIONS[p.name] || {};
       tip.innerHTML = "<b style='color:" + p.color + "'>" + p.emoji + " " + p.name + "</b>" +
         "<br><span style='color:" + K.sub + "'>" + (meta.tagline || "") + "</span>" +
         "<br><span style='color:" + K.muted + "'>点一下看完整判词</span>";
+      tip.style.display = "block";
+      let tx = mx + 14, ty = my + 14;
+      if (tx + 220 > W) tx = mx - 220;
+      if (ty + 90 > H) ty = my - 90;
+      tip.style.left = Math.max(4, tx) + "px"; tip.style.top = Math.max(4, ty) + "px";
+    }
+    function showPersonTip(p, mx, my) {
+      tip.innerHTML = "<b style='color:" + K.person + "'>" + (p.hat || "") + " " + p.name + "</b>" +
+        "<br><span style='color:" + K.sub + "'>" + (p.org || "") + "</span>" +
+        "<br><span style='color:" + K.muted + "'>点帽子看他的主张和跟 AI 的关系</span>";
       tip.style.display = "block";
       let tx = mx + 14, ty = my + 14;
       if (tx + 220 > W) tx = mx - 220;
@@ -189,13 +249,16 @@
     }
     function move(e) {
       const [mx, my] = pos(e);
-      const h = hitTest(mx, my);
+      const hp = hitPerson(mx, my);
+      const h = hp ? null : hitTest(mx, my);
       if (h !== hovered) { hovered = h; draw(); }
-      showTip(h, mx, my);
-      canvas.style.cursor = h ? "pointer" : "default";
+      if (hp) showPersonTip(hp, mx, my); else showTip(h, mx, my);
+      canvas.style.cursor = (hp || h) ? "pointer" : "default";
     }
     function click(e) {
       const [mx, my] = pos(e);
+      const hp = hitPerson(mx, my);
+      if (hp) { onSelectPerson(hp); return; }
       const h = hitTest(mx, my);
       if (h) onSelect(h.name);
     }

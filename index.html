@@ -116,6 +116,21 @@
   #share img{max-width:100%;max-height:78vh;border-radius:12px;box-shadow:0 8px 40px rgba(0,0,0,.6)}
   #share .hint{color:var(--frog2);font-size:14px}
   #share .btn{max-width:280px}
+  /* 名人人物卡 */
+  #person{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;z-index:60;
+    align-items:center;justify-content:center;padding:20px}
+  #person.on{display:flex}
+  .pcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;
+    max-width:420px;width:100%;max-height:82vh;overflow:auto}
+  .pcard .ph{font-size:40px;line-height:1}
+  .pcard .pn{font-size:22px;font-weight:800;margin:6px 0 6px}
+  .pcard .pc{display:inline-block;font-size:11px;padding:2px 9px;border-radius:12px;
+    background:#3a2417;color:#ff9e6d;border:1px solid #5c3a24;margin-bottom:8px}
+  .pcard .po{font-size:13px;color:var(--sub);margin-bottom:4px}
+  .pcard h4{font-size:12px;color:var(--sub);letter-spacing:1px;margin:12px 0 4px;font-weight:600}
+  .pcard p{font-size:14px;color:var(--ink);line-height:1.65}
+  .pcard .pcoord{font-size:11px;color:var(--sub);font-family:monospace;margin-top:12px;opacity:.7}
+  .pcard .btn{margin-top:14px}
 </style>
 </head>
 <body>
@@ -180,6 +195,11 @@
         </div>
         <div class="mapctl">
           <button class="btn ghost" id="peopleBtn" onclick="togglePeople()">看看名人在哪 👀</button>
+          <div class="legend" id="hatLegend" style="display:none;margin-top:10px">
+            <span>🎩 长期主义/EA</span><span>⛑️ 实验室掌门</span><span>🤠 加速派</span>
+            <span>🧢 开源工具派</span><span>🎓 人文老祖宗</span>
+          </div>
+          <div class="meta" id="hatHint" style="display:none;text-align:left;margin-top:2px">点帽子看他是谁、主张啥、跟 AI 啥关系。</div>
         </div>
         <details class="d3" id="d3details">
           <summary>换个角度 · 3D 旋转版</summary>
@@ -216,6 +236,20 @@
     <img id="shareImg" alt="分享图">
     <div class="hint">长按图片保存 / 转发到朋友圈</div>
     <button class="btn ghost" onclick="closeShare()">关闭</button>
+  </div>
+
+  <!-- 名人人物卡 (点帽子打开) -->
+  <div id="person" onclick="if(event.target===this)closePerson()">
+    <div class="pcard">
+      <div class="ph" id="ph"></div>
+      <div class="pn" id="pn"></div>
+      <span class="pc" id="pcamp"></span>
+      <div class="po" id="porg"></div>
+      <h4>他主张啥</h4><p id="pclaim"></p>
+      <h4>跟 AI 啥关系</h4><p id="pai"></p>
+      <div class="pcoord" id="pcoord"></div>
+      <button class="btn ghost" onclick="closePerson()">关闭</button>
+    </div>
   </div>
 
 </div>
@@ -297,7 +331,7 @@ function finish(){
   // 2D 宫格地图 (主视觉)
   if(map){ map.destroy(); map=null; }
   const ideologies = Object.entries(Spectrum.CENTROIDS).map(([name,coord])=>({name,coord}));
-  map = SpectrumMap.render($("map2d"), { ideologies, user:r.coord, people:Spectrum3D.PEOPLE, onSelect:openFaction });
+  map = SpectrumMap.render($("map2d"), { ideologies, user:r.coord, people:Spectrum3D.PEOPLE, onSelect:openFaction, onSelectPerson:openPerson });
   peopleOn=false; $("peopleBtn").textContent="看看名人在哪 👀";
 
   // 3D 懒加载 (折叠, 首次展开才渲染)
@@ -353,7 +387,7 @@ function openFaction(name){
 function ensureChart(){
   if(chart) return chart;
   const ideologies = Object.entries(Spectrum.CENTROIDS).map(([name,coord])=>({name,coord}));
-  chart = Spectrum3D.render($("chart3d"), { ideologies, user:lastResult.coord });
+  chart = Spectrum3D.render($("chart3d"), { ideologies, user:lastResult.coord, onSelectPerson:openPerson });
   return chart;
 }
 $("d3details").addEventListener("toggle", function(){ if(this.open && lastResult) ensureChart(); });
@@ -362,7 +396,20 @@ function togglePeople(){
   peopleOn=!peopleOn;
   if(map) map.setPeople(peopleOn);
   $("peopleBtn").textContent = peopleOn ? "收起名人 ↑" : "看看名人在哪 👀";
+  $("hatLegend").style.display = peopleOn ? "flex" : "none";
+  $("hatHint").style.display = peopleOn ? "block" : "none";
 }
+function openPerson(p){
+  $("ph").textContent = p.hat || "🎩";
+  $("pn").textContent = p.name;
+  $("pcamp").textContent = p.camp || "";
+  $("porg").textContent = p.org || "";
+  $("pclaim").textContent = p.claim || "";
+  $("pai").textContent = p.ai || "";
+  $("pcoord").textContent = "示意坐标 (" + p.coord.map(x=>(x>=0?"+":"−")+Math.abs(x).toFixed(2)).join(", ") + ") · 主观诠释，非测量";
+  $("person").classList.add("on");
+}
+function closePerson(){ $("person").classList.remove("on"); }
 function saveShare(){
   if(!lastResult) return;
   $("shareImg").src = ShareCard.render(lastResult, { url: SHARE_URL });

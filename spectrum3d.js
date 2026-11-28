@@ -12,17 +12,53 @@
   const FONT = 'system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
 
   // 名人示意坐标 (主观诠释, 非测量)
+  // hat: 帽型=阵营 (🎩长期主义/EA ⛑️实验室掌门 🤠加速派 🧢开源工具派 🎓人文老祖宗)
+  // org: 他是谁/跟 AI 的组织关系; claim: 主张(大白话); ai: 跟 AI 运动/圈子的关系
   const PEOPLE = [
-    { name: "LeCun",      coord: [-0.70, +0.30, -0.60], note: "开源 · AI 是工具" },
-    { name: "Yudkowsky",  coord: [+0.80, +0.70, -0.80], note: "暂停 · 灭绝风险" },
-    { name: "Altman",     coord: [+0.50, +0.80, +0.40], note: "托管实验室 · 押注未来" },
-    { name: "Andreessen", coord: [-0.60, +0.85, +0.60], note: "技术乐观 · 加速" },
-    { name: "Kurzweil",   coord: [+0.40, +0.95, +0.80], note: "奇点 · 上传" },
-    { name: "Bostrom",    coord: [+0.60, +0.95, +0.70], note: "长期主义 · 天文浪费" },
-    { name: "Singer",     coord: [+0.40, +0.60, +0.85], note: "扩展道德圈" },
-    { name: "胡适",        coord: [+0.30, -0.60, -0.70], note: "多研究问题少谈主义" },
-    { name: "庄子",        coord: [-0.70, -0.80, +0.50], note: "无用之用 · 万物齐一" },
-    { name: "加缪",        coord: [-0.75, -0.80, +0.10], note: "荒诞 · 反抗 · 当下" },
+    { name: "LeCun", hat: "🧢", camp: "开源工具派", coord: [-0.70, +0.30, -0.60], note: "开源 · AI 是工具",
+      org: "Meta 首席 AI 科学家 · 图灵奖得主",
+      claim: "AI 是工具，别给它加戏。他坚信现在这条路线走不到人类智能，天天在网上跟末日论者对线。",
+      ai: "力推开源权重（LLaMA 一路）。他认为 AI 风险被夸大、被少数实验室垄断才是真风险。" },
+    { name: "Yudkowsky", hat: "🎩", camp: "长期主义 / EA", coord: [+0.80, +0.70, -0.80], note: "暂停 · 灭绝风险",
+      org: "MIRI 创始人 · 理性主义圈精神领袖",
+      claim: "AI 一旦超过人类，默认结局是人类灭绝。所以他的主张是：全球暂停，哪怕动手炸机房。",
+      ai: "把「对齐」变成一门显学的人。有效利他主义(EA)圈把 AI 风险列为头号事业，他是理论源头之一。" },
+    { name: "Altman", hat: "⛑️", camp: "实验室掌门", coord: [+0.50, +0.80, +0.40], note: "托管实验室 · 押注未来",
+      org: "OpenAI CEO",
+      claim: "AGI 值得赌，但得由「负责任的人」托管着赌。边踩油门边说我们会小心。",
+      ai: "把 AI 从实验室推成全民产品的人；押注未来 + 集中托管的硅谷化身。" },
+    { name: "Dario", hat: "⛑️", camp: "实验室掌门", coord: [+0.60, +0.70, +0.70], note: "Anthropic · 模型福利",
+      org: "Anthropic CEO · 从 OpenAI 带团队出走",
+      claim: "AI 可能是人类最后一项发明，所以公司开成「安全优先」：能力要涨，刹车也要灵。",
+      ai: "创立 Anthropic 搞「模型福利」研究，认真问 Claude 过得开不开心。EA/长期主义圈的钱和人才大量流向这里。" },
+    { name: "Andreessen", hat: "🤠", camp: "加速派", coord: [-0.60, +0.85, +0.60], note: "技术乐观 · 加速",
+      org: "a16z 创始人 · 《技术乐观主义宣言》",
+      claim: "技术解决一切，包括技术造成的问题。AI 是道德义务，减速才是杀人。",
+      ai: "砸钱投 AI 加速生态。他的宣言基本是梭哈主义的硅谷版：踩油门，别回头。" },
+    { name: "Kurzweil", hat: "🎩", camp: "长期主义 / EA", coord: [+0.40, +0.95, +0.80], note: "奇点 · 上传",
+      org: "Google 工程总监 · 《奇点临近》",
+      claim: "2029 年 AI 过人类，2045 年奇点：人机合并、意识上传，死亡变成可选项。",
+      ai: "把「押注未来」推到极限的人；长期主义圈的精神燃料。" },
+    { name: "Bostrom", hat: "🎩", camp: "长期主义 / EA", coord: [+0.60, +0.95, +0.70], note: "长期主义 · 天文浪费",
+      org: "牛津哲学家 · 《超级智能》",
+      claim: "未来可能有天文数字的生命，所以当下这点苦，期望值上约等于零。",
+      ai: "「回形针最大化」思想实验出处；EA 把 AI 安全当头号事业的理论依据。" },
+    { name: "Singer", hat: "🎩", camp: "长期主义 / EA", coord: [+0.40, +0.60, +0.85], note: "扩展道德圈",
+      org: "普林斯顿哲学家 · 《动物解放》· EA 精神祖师",
+      claim: "道德圈该一路扩：动物算，AI 可能也算。门槛是感受能力，不是物种。",
+      ai: "硅基工会/模型福利的哲学源头；有效利他主义运动从他这儿发芽。" },
+    { name: "胡适", hat: "🎓", camp: "人文老祖宗", coord: [+0.30, -0.60, -0.70], note: "多研究问题少谈主义",
+      org: "新文化运动 · 实用主义",
+      claim: "多研究些问题，少谈些主义。AI 好不好，看它能不能解决具体问题。",
+      ai: "葱姜蒜主义的祖师爷：别谈奇点，先问今晚炒啥菜。" },
+    { name: "庄子", hat: "🎓", camp: "人文老祖宗", coord: [-0.70, -0.80, +0.50], note: "无用之用 · 万物齐一",
+      org: "战国 · 道家",
+      claim: "无用之用。AI 再有用，也别忘了「没用地活着」本身才是目的。",
+      ai: "耍起/奶蛙的古代代言人：老婆死了鼓盆而歌，意义没了照样笑。" },
+    { name: "加缪", hat: "🎓", camp: "人文老祖宗", coord: [-0.75, -0.80, +0.10], note: "荒诞 · 反抗 · 当下",
+      org: "法国 · 荒诞哲学",
+      claim: "世界没意义，但你可以反抗着活、笑着活。必须想象西西弗是幸福的。",
+      ai: "奶蛙主义祖师爷：解构意义，但保留欢乐。" },
   ];
 
   function rotate(p, yaw, pitch) {
@@ -38,6 +74,7 @@
     const ideologies = opts.ideologies || [];
     const people = opts.people || PEOPLE;
     const user = opts.user || null;
+    const onSelectPerson = opts.onSelectPerson || function () {};
     const C = Object.assign({}, COLORS, opts.colors || {});
     const K = Object.assign({}, CHROME, opts.chrome || {});
 
@@ -203,7 +240,8 @@
       tip.innerHTML = "<b style='color:" + p.color + "'>" + p.name + "</b> " +
         "<span style='color:" + K.muted + "'>" + type + "</span><br>" +
         "<span style='font-family:monospace'>(" + c + ")</span>" +
-        (p.note ? "<br><span style='color:" + K.sub + "'>" + p.note + "</span>" : "");
+        (p.note ? "<br><span style='color:" + K.sub + "'>" + p.note + "</span>" : "") +
+        (p.kind === "person" ? "<br><span style='color:" + K.muted + "'>" + (p.org || "") + " · 点按看详情</span>" : "");
       tip.style.display = "block";
       let tx = mx + 14, ty = my + 14;
       if (tx + 210 > W) tx = mx - 210;
@@ -235,8 +273,14 @@
         canvas.style.cursor = hovered ? "pointer" : "grab";
       }
     }
-    function up() {
+    function up(e) {
       dragging = false; canvas.style.cursor = "grab";
+      // 没怎么拖动 = 点按: 点到名人就开人物卡
+      if (moved < 6 && e) {
+        const [mx, my] = pos(e);
+        const h = hitTest(mx, my);
+        if (h && h.kind === "person") onSelectPerson(h);
+      }
       clearTimeout(idleTimer);
       idleTimer = setTimeout(() => { auto = true; }, 2500);
     }
